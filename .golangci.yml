@@ -9,6 +9,11 @@ linters:
     - gosec
     - misspell
     - revive
+  exclusions:
+    rules:
+      # Tests build paths from t.TempDir(); file-inclusion warnings don't apply.
+      - path: _test\.go
+        linters: [gosec]
 formatters:
   enable:
     - gofmt
