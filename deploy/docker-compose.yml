@@ -1,0 +1,35 @@
+# Local development stack. Run from the repo root:
+#   docker compose -f deploy/docker-compose.yml up --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vigil
+      POSTGRES_PASSWORD: vigil-dev-only   # local dev only, never reuse
+      POSTGRES_DB: vigil
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vigil -d vigil"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ingest:
+    build:
+      context: ..
+      args:
+        CMD: ingest
+    environment:
+      INGEST_ADDR: ":8080"
+      DATABASE_URL: postgres://vigil:vigil-dev-only@postgres:5432/vigil?sslmode=disable
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
