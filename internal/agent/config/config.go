@@ -34,9 +34,10 @@ type Output struct {
 
 // Input is one log source.
 type Input struct {
-	Type         string        `yaml:"type"` // "file"
-	Paths        []string      `yaml:"paths"`
-	Parser       string        `yaml:"parser"`   // "auth", "syslog" or "raw"
+	Type         string        `yaml:"type"`     // "file" or "wineventlog"
+	Paths        []string      `yaml:"paths"`    // file inputs
+	Channels     []string      `yaml:"channels"` // wineventlog inputs, e.g. Security
+	Parser       string        `yaml:"parser"`   // file inputs: "auth", "syslog" or "raw"
 	StartAt      string        `yaml:"start_at"` // "end" (default) or "beginning"
 	PollInterval time.Duration `yaml:"poll_interval"`
 }
@@ -95,7 +96,7 @@ func (c *Config) applyDefaults() error {
 	}
 	for i := range c.Inputs {
 		in := &c.Inputs[i]
-		if in.Parser == "" {
+		if in.Parser == "" && in.Type == "file" {
 			in.Parser = "raw"
 		}
 		if in.StartAt == "" {
@@ -133,16 +134,25 @@ func (c *Config) Validate() error {
 		add("at least one input is required")
 	}
 	for i, in := range c.Inputs {
-		if in.Type != "file" {
-			add("inputs[%d].type %q is not supported (want file)", i, in.Type)
-		}
-		if len(in.Paths) == 0 {
-			add("inputs[%d].paths must list at least one file", i)
-		}
-		switch in.Parser {
-		case "auth", "syslog", "raw":
+		switch in.Type {
+		case "file":
+			if len(in.Paths) == 0 {
+				add("inputs[%d].paths must list at least one file", i)
+			}
+			switch in.Parser {
+			case "auth", "syslog", "raw":
+			default:
+				add("inputs[%d].parser %q must be auth, syslog or raw", i, in.Parser)
+			}
+		case "wineventlog":
+			if len(in.Channels) == 0 {
+				add("inputs[%d].channels must list at least one channel", i)
+			}
+			if in.Parser != "" {
+				add("inputs[%d].parser is not used by wineventlog inputs", i)
+			}
 		default:
-			add("inputs[%d].parser %q must be auth, syslog or raw", i, in.Parser)
+			add("inputs[%d].type %q must be file or wineventlog", i, in.Type)
 		}
 		if in.StartAt != "end" && in.StartAt != "beginning" {
 			add("inputs[%d].start_at %q must be end or beginning", i, in.StartAt)

@@ -117,7 +117,7 @@ func (t *Tailer) Run(ctx context.Context, out chan<- Line) error {
 
 // open opens the file and seeks to where reading should start.
 func (t *Tailer) open(firstOpen bool) (*openFile, error) {
-	f, err := os.Open(t.Path)
+	f, err := openShared(t.Path)
 	if err != nil {
 		return nil, err
 	}

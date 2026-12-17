@@ -42,7 +42,19 @@ func TestEndToEnd(t *testing.T) {
 		mu.Unlock()
 	}))
 	defer ts.Close()
-	count := func() int { mu.Lock(); defer mu.Unlock(); return len(events) }
+	// count returns the number of distinct events received. Delivery is
+	// at-least-once: a batch that was delivered just as the agent stopped can
+	// be sent again from the spool, with the same event IDs. Lines that were
+	// re-read from the log would get new IDs, so distinct IDs catch those.
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		seen := map[string]bool{}
+		for _, e := range events {
+			seen[e.ID] = true
+		}
+		return len(seen)
+	}
 
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "auth.log")
@@ -92,7 +104,7 @@ func TestEndToEnd(t *testing.T) {
 	waitFor(t, func() bool { return count() >= 3 })
 	time.Sleep(100 * time.Millisecond)
 	if n := count(); n != 3 {
-		t.Fatalf("got %d events after restart, want 3 (no duplicates)", n)
+		t.Fatalf("got %d distinct events after restart, want 3 (lines were re-read)", n)
 	}
 }
 

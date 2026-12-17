@@ -16,3 +16,9 @@ func fileID(_ string, fi os.FileInfo) string {
 	}
 	return ""
 }
+
+// openShared opens the file for reading. On Unix an open file can always be
+// renamed or deleted by others.
+func openShared(path string) (*os.File, error) {
+	return os.Open(path) // #nosec G304 -- path comes from the agent config
+}
