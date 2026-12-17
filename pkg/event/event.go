@@ -51,8 +51,8 @@ const (
 type Event struct {
 	SchemaVersion string    `json:"schema_version"`
 	ID            string    `json:"id"`
-	Timestamp     time.Time `json:"timestamp"`          // when it happened on the source
-	Received      time.Time `json:"received,omitempty"` // set by the ingest service
+	Timestamp     time.Time `json:"timestamp"`         // when it happened on the source
+	Received      time.Time `json:"received,omitzero"` // set by the ingest service
 
 	Source   Source   `json:"source"`
 	Category Category `json:"category"`

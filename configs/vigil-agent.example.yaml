@@ -1,0 +1,31 @@
+# Example vigil-agent configuration.
+# Validate with:  vigil-agent -config vigil-agent.yaml -check
+
+# Defaults to the hostname.
+# agent_id: wsl-01
+
+# Where read positions and undelivered batches are kept.
+state_dir: /var/lib/vigil-agent
+
+output:
+  # "http" sends to vigil-ingest; "stdout" prints events as JSON lines,
+  # which is handy before the ingest service exists.
+  type: stdout
+  url: http://localhost:8080/v1/events
+  # api_key: change-me
+  batch_size: 500
+  flush_interval: 5s
+  max_spool_bytes: 268435456   # 256 MiB of undelivered batches before dropping the oldest
+
+inputs:
+  # SSH logins, sudo, PAM and account changes.
+  # Use /var/log/secure on RHEL, Fedora and Rocky.
+  - type: file
+    paths: [/var/log/auth.log]
+    parser: auth
+    start_at: end          # "beginning" to read what's already there
+
+  # Everything else syslog writes, with the header parsed.
+  - type: file
+    paths: [/var/log/syslog]
+    parser: syslog

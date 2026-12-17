@@ -6,7 +6,7 @@ Vigil is a security operations platform I'm building from scratch in Go. It cove
 
 The point is to understand how these systems work by building each part myself rather than wiring together off-the-shelf tools.
 
-> **Status:** early development. The foundation and the common event format are in place. The collector agent is next.
+> **Status:** early development. The collector agent can tail Linux logs, parse SSH, sudo and PAM activity, and ship events reliably. The Windows Event Log input and the ingest service are next.
 
 ## Architecture
 
@@ -26,7 +26,8 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 | Phase | What | Status |
 |---|---|---|
 | 1 | Foundation: repo, event schema, dev stack, CI | ✅ done |
-| 2 | Collector agent: file tailing, Windows Event Log, Sysmon, shipping | ⏳ next |
+| 2a | Collector agent: file tailing, auth/syslog parsing, reliable shipping | ✅ done |
+| 2b | Collector agent: Windows Event Log and Sysmon | ⏳ next |
 | 3 | Ingest service: events API, PostgreSQL storage, search | planned |
 | 4 | Demo data and v0.1 release | planned |
 | later | Detection engine (with Sigma rules), attack simulation, investigation UI, AI-assisted triage, reporting | planned |
@@ -44,14 +45,18 @@ make up       # start PostgreSQL and the ingest service
 curl localhost:8080/healthz
 ```
 
+To see the agent work on its own, set `output.type: stdout` in a copy of [configs/vigil-agent.example.yaml](configs/vigil-agent.example.yaml) and follow [docs/agent.md](docs/agent.md).
+
 ## Repository layout
 
 ```
 cmd/agent/      collector agent entrypoint
 cmd/ingest/     ingest service entrypoint
+internal/agent/ agent internals: config, tail, parse, ship, state
 pkg/event/      common event format, shared by every component
 internal/       private packages
 deploy/         Docker Compose dev stack
+configs/        example configuration files
 docs/           architecture, schema, setup and design decisions
 ```
 
