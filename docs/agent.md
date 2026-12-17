@@ -1,6 +1,6 @@
 # vigil-agent
 
-The agent runs on each monitored host. It reads logs, turns each line into a [common event](event-schema.md), and ships the events to the ingest service.
+The agent runs on each monitored host (Linux or Windows). It reads log files and the Windows Event Log, turns each line into a [common event](event-schema.md), and ships the events to the ingest service.
 
 ```
  log file ──▶ tail ──▶ parse ──▶ batch ──▶ spool (disk) ──▶ send ──▶ vigil-ingest
@@ -50,6 +50,49 @@ Events mapped by the `auth` parser:
 | sudo command | process / privilege_escalation / success | 2 |
 | sudo refused | process / privilege_escalation / failure | 4 (6 if not in sudoers) |
 | useradd / userdel | auth / user_create, user_delete | 4 |
+
+### Windows Event Log (`internal/agent/winlog`)
+
+`wineventlog` inputs read event log channels through the Windows Event Log API (`wevtapi.dll`). Every `poll_interval`, the agent asks for records with an `EventRecordID` greater than the last one it read, renders each one as XML, and maps it to a common event. The record ID is saved as the read position, so restarts resume exactly. A cleared log, which restarts numbering, is detected and followed.
+
+Mapped events:
+
+| Channel / provider | Event ID | category / action | severity |
+|---|---|---|---|
+| Security | 4624 / 4625 | auth / login success, failure (with logon type, source IP and status codes) | 1 (2 for RDP) / 3 |
+| Security | 4634, 4647 | auth / logout | 0 |
+| Security | 4672 | auth / privileged_logon | 2 |
+| Security | 4688 | process / process_start | 1 |
+| Security | 4720 / 4726 | auth / user_create, user_delete | 4 |
+| Security | 4728, 4732, 4756 | auth / group_member_add | 5 (7 for Administrators) |
+| Security | 4740 | auth / account_lockout | 5 |
+| Security | 4698 | system / scheduled_task_create | 5 |
+| Security | 1102 | system / log_clear | 8 |
+| System | 7045 | system / service_install | 6 |
+| Sysmon | 1 | process / process_start (with hashes and parent command line) | 1 |
+| Sysmon | 3 | network / connection_open | 1 |
+| Sysmon | 11 | file / file_create | 0 |
+| Sysmon | 22 | network / dns_query | 0 |
+
+Any other event becomes `other / event_<id>`, with its data fields kept as `data.*` attributes and severity taken from the event level. The full XML is always kept in `raw`.
+
+**Setup on Windows** (from an Administrator PowerShell):
+
+```powershell
+# Log process creation (4688), including command lines
+auditpol /set /subcategory:"Process Creation" /success:enable
+reg add HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f
+
+# Log failed logons (4625)
+auditpol /set /subcategory:"Logon" /success:enable /failure:enable
+
+# Optional but recommended: Sysmon with a community config
+#   https://learn.microsoft.com/sysinternals/downloads/sysmon
+#   https://github.com/SwiftOnSecurity/sysmon-config
+.\Sysmon64a.exe -accepteula -i sysmonconfig-export.xml     # Sysmon64a.exe is the arm64 build
+```
+
+Then run the agent from an elevated prompt with [`configs/vigil-agent.windows.example.yaml`](../configs/vigil-agent.windows.example.yaml). To try it, enter a wrong password at the lock screen or run `runas /user:nobody cmd` to produce a 4625.
 
 ### Delivery (`internal/agent/ship`)
 1. Events are grouped into batches of `batch_size`, or whatever has arrived after `flush_interval`.

@@ -15,6 +15,7 @@ import (
 	"github.com/tylers3666/vigil/internal/agent/ship"
 	"github.com/tylers3666/vigil/internal/agent/state"
 	"github.com/tylers3666/vigil/internal/agent/tail"
+	"github.com/tylers3666/vigil/internal/agent/winlog"
 )
 
 // Run starts every input and the shipper, and blocks until ctx is cancelled.
@@ -56,6 +57,9 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 			if err := startFileInput(ctx, &inputs, cfg, in, path, positions, items, log); err != nil {
 				return err
 			}
+		}
+		for _, ch := range in.Channels {
+			startWinlogInput(ctx, &inputs, cfg, in, ch, positions, items, log)
 		}
 	}
 
@@ -114,4 +118,43 @@ func startFileInput(ctx context.Context, wg *sync.WaitGroup, cfg *config.Config,
 		}
 	}()
 	return nil
+}
+
+// winlogPositionKind marks positions that hold an event record ID rather than
+// a byte offset.
+const winlogPositionKind = "record_id"
+
+func startWinlogInput(ctx context.Context, wg *sync.WaitGroup, cfg *config.Config, in config.Input,
+	channel string, positions *state.Store, items chan<- ship.Item, log *slog.Logger) {
+	key := "wineventlog:" + channel
+	r := &winlog.Reader{
+		Channel:      channel,
+		PollInterval: in.PollInterval,
+		FromStart:    in.StartAt == "beginning",
+		Log:          log.With("component", "winlog", "channel", channel),
+	}
+	if p, ok := positions.Get(key); ok && p.FileID == winlogPositionKind {
+		r.AfterRecordID, r.HasResume = uint64(p.Offset), true // #nosec G115 -- record IDs fit in int64
+	}
+	wctx := winlog.Context{AgentID: cfg.AgentID, Hostname: cfg.Hostname}
+
+	records := make(chan winlog.Record, 256)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		defer close(records)
+		if err := r.Run(ctx, records); err != nil {
+			log.Error("event log input stopped", "channel", channel, "err", err)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for rec := range records {
+			items <- ship.Item{
+				Event:  winlog.ToEvent(rec, wctx),
+				Key:    key,
+				Cursor: state.Position{FileID: winlogPositionKind, Offset: int64(rec.RecordID)}, // #nosec G115
+			}
+		}
+	}()
 }

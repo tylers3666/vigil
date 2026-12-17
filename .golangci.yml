@@ -14,6 +14,10 @@ linters:
       # Tests build paths from t.TempDir(); file-inclusion warnings don't apply.
       - path: _test\.go
         linters: [gosec]
+      # Calling wevtapi.dll requires passing pointers as uintptr.
+      - path: internal/agent/winlog/reader_windows\.go
+        linters: [gosec]
+        text: G103
 formatters:
   enable:
     - gofmt

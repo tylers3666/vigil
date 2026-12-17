@@ -41,7 +41,7 @@ curl localhost:8080/healthz
 
 ## 5. Windows-side testing (phase 2)
 
-The agent's Windows Event Log input has to run on Windows itself. `make cross` builds `dist/vigil-agent-windows-arm64.exe`, which you can run from PowerShell. To get rich process and network events, install [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon), which supports arm64, with a community config such as SwiftOnSecurity's.
+The agent's Windows Event Log input has to run on Windows itself. `make cross` builds `dist/vigil-agent-windows-arm64.exe`. Copy it to Windows (for example `cp dist/*.exe /mnt/c/Users/<you>/vigil/`) and run it from an elevated PowerShell. See [agent.md](agent.md#windows-event-log-internalagentwinlog) for the audit policy and Sysmon setup.
 
 ## Editor
 

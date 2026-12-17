@@ -6,7 +6,7 @@ Vigil is a security operations platform I'm building from scratch in Go. It cove
 
 The point is to understand how these systems work by building each part myself rather than wiring together off-the-shelf tools.
 
-> **Status:** early development. The collector agent can tail Linux logs, parse SSH, sudo and PAM activity, and ship events reliably. The Windows Event Log input and the ingest service are next.
+> **Status:** early development. The collector agent reads Linux auth and syslog files and the Windows Event Log (Security, System and Sysmon), and ships events reliably. The ingest service is next.
 
 ## Architecture
 
@@ -27,8 +27,8 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 |---|---|---|
 | 1 | Foundation: repo, event schema, dev stack, CI | ✅ done |
 | 2a | Collector agent: file tailing, auth/syslog parsing, reliable shipping | ✅ done |
-| 2b | Collector agent: Windows Event Log and Sysmon | ⏳ next |
-| 3 | Ingest service: events API, PostgreSQL storage, search | planned |
+| 2b | Collector agent: Windows Event Log and Sysmon | ✅ done |
+| 3 | Ingest service: events API, PostgreSQL storage, search | ⏳ next |
 | 4 | Demo data and v0.1 release | planned |
 | later | Detection engine (with Sigma rules), attack simulation, investigation UI, AI-assisted triage, reporting | planned |
 
@@ -52,7 +52,7 @@ To see the agent work on its own, set `output.type: stdout` in a copy of [config
 ```
 cmd/agent/      collector agent entrypoint
 cmd/ingest/     ingest service entrypoint
-internal/agent/ agent internals: config, tail, parse, ship, state
+internal/agent/ agent internals: config, tail, parse, winlog, ship, state
 pkg/event/      common event format, shared by every component
 internal/       private packages
 deploy/         Docker Compose dev stack

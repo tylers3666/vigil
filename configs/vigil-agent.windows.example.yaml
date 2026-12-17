@@ -1,0 +1,19 @@
+# Example vigil-agent configuration for Windows.
+# Run from an elevated (Administrator) prompt: the Security log requires it.
+#   .\vigil-agent-windows-arm64.exe -config vigil-agent.yaml -check
+#   .\vigil-agent-windows-arm64.exe -config vigil-agent.yaml
+
+state_dir: C:\ProgramData\vigil-agent
+
+output:
+  type: stdout              # switch to http once vigil-ingest is running
+  url: http://localhost:8080/v1/events
+  flush_interval: 5s
+
+inputs:
+  - type: wineventlog
+    channels:
+      - Security                               # logons, process creation, account changes
+      - System                                 # service installs (7045)
+      - Microsoft-Windows-Sysmon/Operational   # needs Sysmon installed
+    start_at: end            # "beginning" to read existing history
