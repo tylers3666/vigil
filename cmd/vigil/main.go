@@ -175,7 +175,11 @@ func printTable(out io.Writer, events []event.Event) error {
 	if err := tw.Flush(); err != nil {
 		return err
 	}
-	_, err := fmt.Fprintf(out, "\n%d events\n", len(events))
+	noun := "events"
+	if len(events) == 1 {
+		noun = "event"
+	}
+	_, err := fmt.Fprintf(out, "\n%d %s\n", len(events), noun)
 	return err
 }
 

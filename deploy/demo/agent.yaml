@@ -1,0 +1,13 @@
+# Agent config for the Docker Compose demo (docker compose --profile demo up).
+agent_id: demo-agent
+state_dir: /var/lib/vigil/state
+output:
+  type: http
+  url: http://ingest:8080/v1/events
+  api_key: vigil-dev-key-change-me
+  flush_interval: 2s
+inputs:
+  - type: file
+    paths: [/var/lib/vigil/logs/auth.log]
+    parser: auth
+    start_at: beginning
