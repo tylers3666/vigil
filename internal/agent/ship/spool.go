@@ -25,11 +25,7 @@ import (
 )
 
 // Batch is the JSON body sent to the ingest service.
-type Batch struct {
-	Agent  string        `json:"agent"`
-	SentAt time.Time     `json:"sent_at"`
-	Events []event.Event `json:"events"`
-}
+type Batch = event.Batch
 
 const spoolExt = ".json.gz"
 
