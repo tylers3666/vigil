@@ -94,7 +94,7 @@ make up       # PostgreSQL + ingest only
 make demo     # ...plus the simulated intrusion
 ```
 
-CI runs the tests on Linux (against a real PostgreSQL) and on Windows (including a real Event Log read), lints for both platforms, builds the Docker image, and runs the demo end to end. Pushing a `v*` tag publishes release binaries with checksums.
+CI runs the tests on Linux (against a real PostgreSQL) and on Windows (including a real Event Log read), lints for both platforms, builds the Docker image, and runs the demo end to end. Publishing a GitHub release attaches binaries for every platform, with checksums.
 
 ## Repository layout
 
