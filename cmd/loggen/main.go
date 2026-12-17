@@ -22,7 +22,7 @@ func main() {
 	out := flag.String("out", "auth.log", "file to append to")
 	follow := flag.Bool("follow", false, "after the story, keep appending background noise")
 	every := flag.Duration("every", 30*time.Second, "how often to add noise with -follow")
-	seed := flag.Uint64("seed", uint64(time.Now().UnixNano()), "random seed (fix it for repeatable output)")
+	seed := flag.Uint64("seed", uint64(time.Now().UnixNano()), "random seed (fix it for repeatable output)") // #nosec G115 -- any value is a fine seed
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -34,7 +34,7 @@ func main() {
 }
 
 func run(ctx context.Context, path string, follow bool, every time.Duration, seed uint64) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640) // #nosec G304 -- operator-chosen output path
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640) // #nosec G302 G304 -- demo log readable by the agent group; operator-chosen path
 	if err != nil {
 		return err
 	}
