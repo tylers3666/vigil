@@ -1,0 +1,44 @@
+name: Demo
+
+# Runs the whole pipeline (log generator -> agent -> ingest -> PostgreSQL)
+# in Docker Compose and checks that the simulated intrusion is searchable.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Start the demo stack
+        run: docker compose -f deploy/docker-compose.yml --profile demo up --build -d
+      - name: Check the attack reached storage
+        env:
+          VIGIL_API_KEY: vigil-dev-key-change-me
+        run: |
+          go build -o vigil ./cmd/vigil
+          for i in $(seq 1 30); do
+            n=$(./vigil search -since 2h -src-ip 203.0.113.66 -outcome failure -limit 1000 -json | wc -l)
+            [ "$n" -ge 40 ] && break
+            sleep 2
+          done
+          echo "failed logins from attacker: $n"
+          [ "$n" -eq 40 ]
+          [ "$(./vigil search -since 2h -src-ip 203.0.113.66 -outcome success -json | wc -l)" -eq 1 ]
+          [ "$(./vigil search -since 2h -action user_create -json | wc -l)" -eq 1 ]
+          ./vigil search -since 2h -user deploy -category process
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml --profile demo logs
+      - name: Stop the demo stack
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml --profile demo down -v

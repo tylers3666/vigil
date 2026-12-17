@@ -1,5 +1,6 @@
 # Local development stack. Run from the repo root:
-#   docker compose -f deploy/docker-compose.yml up --build
+#   docker compose -f deploy/docker-compose.yml up --build -d                  # PostgreSQL + ingest
+#   docker compose -f deploy/docker-compose.yml --profile demo up --build -d   # ...plus a simulated attack
 services:
   postgres:
     image: postgres:17-alpine
@@ -26,7 +27,7 @@ services:
       INGEST_ADDR: ":8080"
       DATABASE_URL: postgres://vigil:vigil-dev-only@postgres:5432/vigil?sslmode=disable
       # Local dev key. Agents and the CLI send it as a bearer token.
-      INGEST_API_KEYS: ${VIGIL_API_KEY:-vigil-dev-key-change-me}
+      INGEST_API_KEYS: vigil-dev-key-change-me
       RETENTION_DAYS: "30"
     ports:
       - "127.0.0.1:8080:8080"
@@ -34,5 +35,34 @@ services:
       postgres:
         condition: service_healthy
 
+  # --- demo profile: a fake server under attack, watched by a real agent ---
+
+  loggen:
+    profiles: [demo]
+    build:
+      context: ..
+      args:
+        CMD: loggen
+    command: ["-out", "/var/lib/vigil/logs/auth.log", "-follow", "-every", "20s"]
+    volumes:
+      - demologs:/var/lib/vigil/logs
+
+  agent:
+    profiles: [demo]
+    build:
+      context: ..
+      args:
+        CMD: agent
+    command: ["-config", "/etc/vigil/agent.yaml"]
+    volumes:
+      - demologs:/var/lib/vigil/logs:ro
+      - agentstate:/var/lib/vigil/state
+      - ./demo/agent.yaml:/etc/vigil/agent.yaml:ro
+    depends_on:
+      - ingest
+      - loggen
+
 volumes:
   pgdata:
+  demologs:
+  agentstate:
