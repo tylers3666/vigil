@@ -1,10 +1,11 @@
 name: Release
 
-# Push a tag like v0.1.0 to build binaries for every platform and publish a
-# GitHub release with checksums.
+# Publish a release (GitHub UI: Releases -> Draft a new release, tag v0.1.0)
+# and this builds binaries for every platform and attaches them, with
+# checksums, to that release.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -21,7 +22,7 @@ jobs:
         run: go test ./...
       - name: Build
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ github.event.release.tag_name }}
         run: |
           mkdir -p dist
           ldflags="-s -w -X github.com/tylers3666/vigil/internal/version.Version=${VERSION} -X github.com/tylers3666/vigil/internal/version.Commit=${GITHUB_SHA::7}"
@@ -37,7 +38,7 @@ jobs:
             done
           done
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - name: Publish release
+      - name: Attach binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/* --title "${{ github.ref_name }}" --generate-notes --verify-tag
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
