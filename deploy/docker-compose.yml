@@ -25,6 +25,9 @@ services:
     environment:
       INGEST_ADDR: ":8080"
       DATABASE_URL: postgres://vigil:vigil-dev-only@postgres:5432/vigil?sslmode=disable
+      # Local dev key. Agents and the CLI send it as a bearer token.
+      INGEST_API_KEYS: ${VIGIL_API_KEY:-vigil-dev-key-change-me}
+      RETENTION_DAYS: "30"
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

@@ -53,7 +53,7 @@ func SplitHeader(line string, now time.Time, loc *time.Location) (Header, bool) 
 
 func header(ts time.Time, m []string) Header {
 	pid, _ := strconv.Atoi(m[4])
-	return Header{Time: ts.UTC(), Host: m[2], Program: m[3], PID: pid, Message: m[5]}
+	return Header{Time: ts.UTC(), Host: m[2], Program: m[3], PID: pid, Message: strings.TrimSpace(m[5])}
 }
 
 // normalizeOffset turns "+0000" into "+00:00" so RFC 3339 parsing accepts it.

@@ -12,12 +12,12 @@ Details are in [agent.md](agent.md). It's a single static binary that runs on ea
 - **Shipping:** batches events, writes each batch to an on-disk spool, then saves read positions. A sender POSTs gzipped batches to the ingest service and retries with backoff. Delivery is at-least-once.
 
 ### vigil-ingest (phase 3)
-An HTTP service that receives event batches.
+Details are in [ingest.md](ingest.md). It's an HTTP service that receives event batches.
 
-- Authenticates the agent (an API key first, mTLS later).
+- Authenticates the agent with an API key (mTLS later).
 - Validates each event against the schema, de-duplicates by event `id`, and rejects bad ones with a clear reason.
 - Stamps `received` and writes events to PostgreSQL.
-- Exposes a search API (by time range, host, category, action and user) that the CLI and later the investigation UI use.
+- Exposes a search API (by time range, host, user, category, action, outcome, IP, severity and text) that the `vigil` CLI and later the investigation UI use.
 
 ### Storage
 PostgreSQL, with events partitioned by day. Common fields get their own columns for fast filtering, and the full event is kept as `jsonb`. See [ADR 0001](adr/0001-go-and-postgres.md).
