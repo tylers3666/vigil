@@ -107,6 +107,9 @@ internal/agent/   agent internals: config, tail, parse, winlog, ship, state
 internal/ingest/  ingest internals: HTTP API and storage
 internal/loggen/  demo scenarios
 pkg/event/        common event format
+pkg/alert/        alert format
+internal/detect/  detection engine and rule formats
+rules/            built-in detection rules, one YAML file each
 deploy/           Docker Compose stack and demo config
 configs/          example agent configs for Linux and Windows
 docs/             architecture, schema, components, setup and ADRs
