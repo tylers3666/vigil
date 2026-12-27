@@ -1,0 +1,12 @@
+# A new account is a common way to keep access after a break-in, like the
+# "sysupdate" account in the demo intrusion. Linux useradd and Windows
+# event 4720 both arrive as auth/user_create.
+id: vigil-user-created
+name: User account created
+severity: 5
+techniques: [T1136]
+title: "User {user.name} created on {host.name}"
+match:
+  category: auth
+  action: user_create
+  outcome: success
