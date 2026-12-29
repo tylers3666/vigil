@@ -1,0 +1,12 @@
+# Running a program or script out of a world-writable folder as root. Malware
+# is often dropped in /tmp, /var/tmp or /dev/shm because anyone can write
+# there.
+id: vigil-sudo-run-from-tmp
+name: Program run as root from a temporary folder
+severity: 7
+techniques: [T1059.004]
+title: "{user.name} ran {process.command_line} as root on {host.name}"
+match:
+  category: process
+  action: privilege_escalation
+  process.command_line: {regex: "^((\\S*/)?(ba|da|k|z)?sh\\s+(-\\S+\\s+)*)?/(tmp|var/tmp|dev/shm)/"}

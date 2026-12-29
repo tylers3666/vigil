@@ -1,0 +1,11 @@
+# /etc/shadow holds the password hashes. Reading it with sudo is a classic
+# step before cracking passwords offline.
+id: vigil-sudo-shadow-read
+name: Password hash file accessed with sudo
+severity: 7
+techniques: [T1003.008]
+title: "{user.name} accessed the password hash file on {host.name}"
+match:
+  category: process
+  action: privilege_escalation
+  process.command_line: {regex: "/etc/g?shadow(\\s|$)"}

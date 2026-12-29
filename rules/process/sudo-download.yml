@@ -1,0 +1,12 @@
+# Downloading a file as root, as in the demo's "sudo curl ... -o /tmp/.x.sh".
+# Admins rarely need curl or wget under sudo; package managers do the
+# downloading for them.
+id: vigil-sudo-download
+name: File downloaded with sudo
+severity: 6
+techniques: [T1105]
+title: "{user.name} downloaded a file as root on {host.name}"
+match:
+  category: process
+  action: privilege_escalation
+  process.command_line: {regex: "^(\\S*/)?(curl|wget)\\s"}
