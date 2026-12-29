@@ -1,0 +1,11 @@
+# Adding an account to an admin group gives it root through sudo. In the
+# demo the attacker does this to the backdoor account it just created.
+id: vigil-sudo-admin-group
+name: User added to an admin group
+severity: 6
+techniques: [T1098]
+title: "{user.name} added a user to an admin group on {host.name}"
+match:
+  category: process
+  action: privilege_escalation
+  process.command_line: {regex: "^(\\S*/)?(usermod|gpasswd|adduser)\\s.*\\b(sudo|wheel|admin)\\b"}
